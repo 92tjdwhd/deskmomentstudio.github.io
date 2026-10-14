@@ -3,6 +3,8 @@
 -- 한줄은 로또·오늘하루와 같은 Supabase 프로젝트를 쓴다. admin_users 화이트리스트는
 -- oneulharu-lotto.sql 이 이미 만들었으므로 여기서는 RPC만 추가한다.
 -- hj_events 에는 device_id 가 없어(익명 카운트 전용) DAU 는 없다.
+-- 문의함(hj_feedback)의 관리자 SELECT/UPDATE 정책·realtime 발행은 여기 없다 —
+-- hj_feedback 정책은 앱 저장소(hanjul) 마이그레이션 0011.
 --
 -- 되돌리는 법 (rollback):
 --   DROP FUNCTION IF EXISTS public.admin_hj_quote_rank(TEXT, INT, INT);

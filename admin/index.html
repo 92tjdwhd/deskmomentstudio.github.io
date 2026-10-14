@@ -427,7 +427,11 @@
         <a href="#" data-app="lotto" data-sub="notice">공지 관리</a>
       </div>
 
-      <a href="#" class="nav-app" data-app="hanjul"><img class="ico" src="../assets/app-hanjul.png" alt="">한줄</a>
+      <a href="#" class="nav-app" data-app="hanjul"><img class="ico" src="../assets/app-hanjul.png" alt="">한줄<span class="dot" hidden></span></a>
+      <div class="side-subs" data-app="hanjul" hidden>
+        <a href="#" data-app="hanjul" data-sub="an" class="on">애널리틱스</a>
+        <a href="#" data-app="hanjul" data-sub="inq">문의함<span class="dot" hidden></span></a>
+      </div>
 
       <a href="#" class="nav-app" data-app="calc"><span class="ico emoji">🧮</span>계산기연구소</a>
       <div class="side-subs" data-app="calc" hidden>
@@ -619,15 +623,29 @@
     <section class="app-sect" id="sect-hanjul" data-app="hanjul">
       <div class="sect-head">
         <div class="app-ico"><img src="../assets/app-hanjul.png" alt="한줄 앱 아이콘"></div>
-        <h2>한줄<span class="sub">감정 기반 명언·위로 · 익명 이벤트 (DAU 없음) · 문의는 메일</span></h2>
+        <h2>한줄<span class="sub">감정 기반 명언·위로 · 익명 이벤트 (DAU 없음) · 답변은 사용자 앱에 표시됨</span></h2>
         <div class="head-right">
+          <div class="live-dot" hidden data-live="hanjul"><i></i>실시간</div>
           <div class="seg sect-days" data-app="hanjul">
             <button data-d="7">7일</button><button data-d="14" class="on">14일</button><button data-d="30">30일</button>
           </div>
         </div>
       </div>
+      <nav class="subnav" id="hanjul-subnav">
+        <button data-sub="an" class="on">애널리틱스</button>
+        <button data-sub="inq">문의함</button>
+      </nav>
+
       <div id="hanjul-err"></div>
-      <div id="hanjul-an"><div class="sk sk-stats"></div><div class="sk sk-chart"></div></div>
+
+      <div class="subpane" data-sub="an">
+        <div id="hanjul-an"><div class="sk sk-stats"></div><div class="sk sk-chart"></div></div>
+      </div>
+
+      <div class="subpane" data-sub="inq" hidden>
+        <div class="inq-title">문의함 <span class="cnt" id="hanjul-cnt" hidden></span></div>
+        <div id="list-hanjul"><div class="sk sk-card"></div></div>
+      </div>
     </section>
 
     <section class="app-sect" id="sect-calc" data-app="calc">
@@ -760,7 +778,7 @@ for (const [key, p] of Object.entries(PROJECTS)) {
 
 const $ = (s) => document.querySelector(s);
 const connected = { baby: false, rsscu: false, dm: false };
-const state = { baby: [], haru: [], tarot: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, dm: 14, calc: 30 } };
+const state = { baby: [], haru: [], tarot: [], hanjul: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, dm: 14, calc: 30 } };
 const chartData = {};   // chartId → {rows, valueKey, name}
 let chartSeq = 0;
 
@@ -856,9 +874,9 @@ function enterApp() {
 
 // ── 탭 전환 (좌측 사이드바 — 앱 하나씩만 표시) ─────────────────
 // 하위 탭이 있는 앱은 사이드바에서 펼쳐지고, 좁은 화면에선 섹션 안 탭 줄(.subnav)이 대신한다.
-const SUB_DEFAULT = { baby: 'an', haru: 'an', tarot: 'an', lotto: 'an', calc: 'req' };
+const SUB_DEFAULT = { baby: 'an', haru: 'an', tarot: 'an', lotto: 'an', hanjul: 'an', calc: 'req' };
 const subState = { ...SUB_DEFAULT };
-const INQ_SUB = { baby: 'inq', haru: 'inq', tarot: 'inq' };   // 새 문의 뱃지를 지울 하위 탭
+const INQ_SUB = { baby: 'inq', haru: 'inq', tarot: 'inq', hanjul: 'inq' };   // 새 문의 뱃지를 지울 하위 탭
 
 function showTab(app) {
   document.querySelectorAll('.app-sect').forEach((s) => s.classList.toggle('active', s.dataset.app === app));
@@ -886,6 +904,9 @@ const SUB_HOOK = {
   },
   tarot(sub) {
     document.querySelector('.sect-days[data-app="tarot"]').style.visibility = sub === 'an' ? '' : 'hidden';
+  },
+  hanjul(sub) {
+    document.querySelector('.sect-days[data-app="hanjul"]').style.visibility = sub === 'an' ? '' : 'hidden';
   },
   lotto(sub) {
     ltState.sub = sub;
@@ -1293,15 +1314,23 @@ async function loadHanjul() {
   const days = state.days.hanjul;
   if (!connected.rsscu) {
     $('#hanjul-err').innerHTML = '<div class="sect-err">프로젝트 미연결 — 로그인 실패 또는 화이트리스트 없음</div>';
-    $('#hanjul-an').innerHTML = '';
+    $('#hanjul-an').innerHTML = ''; $('#list-hanjul').innerHTML = '';
     return;
   }
-  const [an, top, best, worst] = await Promise.all([
+  const [an, top, best, worst, fb] = await Promise.all([
     sb.rsscu.rpc('admin_hj_daily', { p_days: days * 2 }),
     sb.rsscu.rpc('admin_hj_top_events', { p_days: days }),
     sb.rsscu.rpc('admin_hj_quote_rank', { p_kind: 'heart', p_days: days, p_limit: 10 }),
     sb.rsscu.rpc('admin_hj_quote_rank', { p_kind: 'skip', p_days: days, p_limit: 10 }),
+    sb.rsscu.from('hj_feedback').select('*').order('created_at', { ascending: false }).limit(100),
   ]);
+  // 문의함은 지표와 별개 — 지표 조회가 실패해도 문의는 보이게 먼저 처리한다
+  if (fb.error) {
+    $('#hanjul-err').innerHTML = `<div class="sect-err">문의함 조회 실패: ${esc(fb.error.message)}\n→ hanjul 저장소 마이그레이션 0011 적용 확인</div>`;
+  } else {
+    state.hanjul = fb.data.map(normHanjul);
+    renderList('hanjul');
+  }
   if (an.error) {
     $('#hanjul-an').innerHTML = `<div class="sect-err">지표 조회 실패: ${esc(an.error.message)}\n→ admin/setup/hanjul.sql 적용 필요</div>`;
     return;
@@ -1329,7 +1358,7 @@ async function loadHanjul() {
       <div class="chart-card"><h3>💚 사랑받는 문장 (하트 상위)</h3>${rankHtml(best.data, '하트')}</div>
       <div class="chart-card"><h3>🗑 걸러낼 후보 (스킵 상위)</h3>${rankHtml(worst.data, '스킵')}</div>
     </div>
-    <p class="fb-link">문의는 서버 문의함 없이 메일(mailto) 방식 · 이벤트에 기기 ID가 없어 DAU는 집계 불가</p>`;
+    <p class="fb-link">문의는 앱 문의함(<code>hj_feedback</code>) — 답변은 앱에 표시 · 이벤트에 기기 ID가 없어 DAU는 집계 불가</p>`;
 }
 
 // ── 로또정석 어드민 ──────────────────────
@@ -2110,6 +2139,16 @@ function normTarot(r) {
   };
 }
 
+function normHanjul(r) {
+  return {
+    app: 'hanjul', key: 'hanjul-' + r.id, id: r.id,
+    deviceId: r.device_id,
+    message: r.message, createdAt: r.created_at,
+    reply: r.reply,
+    meta: [r.app_version && 'v' + r.app_version, r.platform, '기기 ' + String(r.device_id).slice(0, 8)].filter(Boolean),
+  };
+}
+
 const DM_INQ_TYPE = { question: '질문', feature: '건의', bug: '버그', other: '기타' };
 function normDM(r) {
   return {
@@ -2128,13 +2167,14 @@ const MAIL_GREETING = { baby: '안녕하세요, 아가하루입니다.', dm: '�
 // 답변이 등록된 문의는 기본이 "읽기 전용 + 수정 버튼" 이다.
 // 편집 중인 카드만 여기 담기고, 목록이 다시 그려져도 편집 상태는 유지된다.
 const editing = new Set();
-const itemOf = (key) => [...state.baby, ...state.haru, ...state.tarot, ...state.dm].find((x) => x.key === key);
+const itemOf = (key) => [...state.baby, ...state.haru, ...state.tarot, ...state.hanjul, ...state.dm].find((x) => x.key === key);
 const cardOf = (key) => [...document.querySelectorAll('.card')].find((c) => c.dataset.key === key);
 const hasReply = (it) => !!(it.reply && it.reply.trim());
 
 const MAIL_NOTE = {
   haru: '저장하면 앱의 건의 내역에서 사용자에게 보입니다',
   tarot: '저장하면 앱의 건의함에서 "답변: …" 으로 사용자에게 보입니다',
+  hanjul: '답변은 사용자 앱에 표시돼요',
   _: '저장된 답변은 기록용 — 사용자 전달은 메일로',
 };
 
@@ -2249,6 +2289,11 @@ async function saveReply(key, card) {
     ({ error } = await (it.id != null
       ? base.eq('id', it.id)
       : base.eq('device_id', it.deviceId).eq('created_at', it.createdAt)));
+  } else if (it.app === 'hanjul') {
+    // replied_at 은 앱의 "새 답변" 빨간 점 기준 — 저장·수정 때마다 갱신, 비우면 둘 다 null
+    ({ error } = await sb.rsscu.from('hj_feedback')
+      .update({ reply: text || null, replied_at: text ? new Date().toISOString() : null })
+      .eq('id', it.id));
   } else {
     // id 가 있으면 그걸로 짚는다. (기기, 작성시각) 조합은 타임스탬프 표기가
     // 조금만 달라져도 0건 업데이트가 조용히 성공으로 돌아온다.
@@ -2669,6 +2714,16 @@ function subscribeRealtime() {
         renderList('tarot');
         $('#list-tarot .card')?.classList.add('new-item');
         bumpDot('tarot');
+        document.title = '● 새 문의 — DM Studio Admin';
+      })
+      .subscribe();
+    document.querySelector('[data-live="hanjul"]').hidden = false;
+    sb.rsscu.channel('inq-hanjul')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'hj_feedback' }, (payload) => {
+        state.hanjul.unshift(normHanjul(payload.new));
+        renderList('hanjul');
+        $('#list-hanjul .card')?.classList.add('new-item');
+        bumpDot('hanjul');
         document.title = '● 새 문의 — DM Studio Admin';
       })
       .subscribe();
