@@ -62,6 +62,6 @@
 
 | | 아가하루 | 오늘하루 | 로또정석 | 한줄 | 계산기연구소 | DeskMoment |
 |---|---|---|---|---|---|---|
-| 문의 테이블 | `inquiries` (실시간·답변 기록·메일 답장) | `oneulharu_feedback` (실시간·답변 → 앱에 표시) | 서버 문의함 없음 | `hj_feedback` (실시간·답변 → 앱에 표시, replied_at 갱신) | `cl_inquiries` (RPC 전용·실시간 없음·답변+상태 → 앱에 표시) | `inquiries` (실시간·답변 저장 시 status 변경·메일 답장) |
+| 문의 테이블 | `inquiries` (실시간·답변 기록·메일 답장) | `oneulharu_feedback` (실시간·답변 → 앱에 표시) | `lotto_feedback` (실시간·답변 → 앱에 표시, replied_at 갱신) | `hj_feedback` (실시간·답변 → 앱에 표시, replied_at 갱신) | `cl_inquiries` (RPC 전용·실시간 없음·답변+상태 → 앱에 표시) | `inquiries` (실시간·답변 저장 시 status 변경·메일 답장) |
 | 회원 관리 | `admin_list_users()` — 가입일·최근 로그인·아기/기록 수 + 계정별 광고 on/off(`admin_set_ads`) | – | – | – | – | – |
 | 애널리틱스 | `admin_daily_stats()` — 가입·기록·활성 아기 (행동분석은 Firebase) | `admin_daily_stats('oneulharu')` + `admin_top_events` | `admin_daily_stats('lotto')` + `admin_top_events` | `admin_hj_daily` + `admin_hj_top_events` + `admin_hj_quote_rank` | `admin_cl_weekly_users`(★ 판정 게이트) + `admin_cl_calc_stats` + `admin_cl_funnel` + `admin_cl_constants` | **GA4** 세션·제휴 클릭(`/api/admin/ga4` 경유) + `admin_dm_daily`/`admin_dm_overview` 콘텐츠·운영 |

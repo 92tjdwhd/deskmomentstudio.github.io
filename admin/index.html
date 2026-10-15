@@ -418,13 +418,14 @@
         <a href="#" data-app="tarot" data-sub="inq">건의함<span class="dot" hidden></span></a>
       </div>
 
-      <a href="#" class="nav-app" data-app="lotto"><img class="ico" src="../assets/app-lotto.png" alt="">로또정석</a>
+      <a href="#" class="nav-app" data-app="lotto"><img class="ico" src="../assets/app-lotto.png" alt="">로또정석<span class="dot" hidden></span></a>
       <div class="side-subs" data-app="lotto" hidden>
         <a href="#" data-app="lotto" data-sub="an" class="on">애널리틱스</a>
         <a href="#" data-app="lotto" data-sub="config">앱 설정</a>
         <a href="#" data-app="lotto" data-sub="numbers">번호 저장소</a>
         <a href="#" data-app="lotto" data-sub="gen">조합 생성</a>
         <a href="#" data-app="lotto" data-sub="notice">공지 관리</a>
+        <a href="#" data-app="lotto" data-sub="inq">문의<span class="dot" hidden></span></a>
       </div>
 
       <a href="#" class="nav-app" data-app="hanjul"><img class="ico" src="../assets/app-hanjul.png" alt="">한줄<span class="dot" hidden></span></a>
@@ -580,8 +581,9 @@
     <section class="app-sect" id="sect-lotto" data-app="lotto">
       <div class="sect-head">
         <div class="app-ico"><img src="../assets/app-lotto.png" alt="로또정석 앱 아이콘"></div>
-        <h2>로또정석<span class="sub">번호 생성·분석 · 서버 문의함 없음 (스토어/메일)</span></h2>
+        <h2>로또정석<span class="sub">번호 생성·분석 · 문의 답변은 사용자 앱에 표시됨</span></h2>
         <div class="head-right">
+          <div class="live-dot" hidden data-live="lotto"><i></i>실시간</div>
           <div class="seg sect-days" data-app="lotto">
             <button data-d="7">7일</button><button data-d="14" class="on">14일</button><button data-d="30">30일</button>
           </div>
@@ -594,6 +596,7 @@
         <button data-sub="numbers">번호 저장소</button>
         <button data-sub="gen">조합 생성</button>
         <button data-sub="notice">공지 관리</button>
+        <button data-sub="inq">문의</button>
       </nav>
 
       <div id="lotto-err"></div>
@@ -601,6 +604,11 @@
       <div class="subpane" data-sub="an">
         <div id="lotto-an"><div class="sk sk-stats"></div><div class="sk sk-chart"></div></div>
         <div id="lotto-dash"><div class="sk sk-stats"></div></div>
+      </div>
+
+      <div class="subpane" data-sub="inq" hidden>
+        <div class="inq-title">문의 <span class="cnt" id="lotto-cnt" hidden></span></div>
+        <div id="list-lotto"><div class="sk sk-card"></div></div>
       </div>
 
       <div class="subpane" data-sub="config" hidden>
@@ -778,7 +786,7 @@ for (const [key, p] of Object.entries(PROJECTS)) {
 
 const $ = (s) => document.querySelector(s);
 const connected = { baby: false, rsscu: false, dm: false };
-const state = { baby: [], haru: [], tarot: [], hanjul: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, dm: 14, calc: 30 } };
+const state = { baby: [], haru: [], tarot: [], hanjul: [], lotto: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, dm: 14, calc: 30 } };
 const chartData = {};   // chartId → {rows, valueKey, name}
 let chartSeq = 0;
 
@@ -876,7 +884,7 @@ function enterApp() {
 // 하위 탭이 있는 앱은 사이드바에서 펼쳐지고, 좁은 화면에선 섹션 안 탭 줄(.subnav)이 대신한다.
 const SUB_DEFAULT = { baby: 'an', haru: 'an', tarot: 'an', lotto: 'an', hanjul: 'an', calc: 'req' };
 const subState = { ...SUB_DEFAULT };
-const INQ_SUB = { baby: 'inq', haru: 'inq', tarot: 'inq', hanjul: 'inq' };   // 새 문의 뱃지를 지울 하위 탭
+const INQ_SUB = { baby: 'inq', haru: 'inq', tarot: 'inq', hanjul: 'inq', lotto: 'inq' };   // 새 문의 뱃지를 지울 하위 탭
 
 function showTab(app) {
   document.querySelectorAll('.app-sect').forEach((s) => s.classList.toggle('active', s.dataset.app === app));
@@ -1297,13 +1305,20 @@ async function loadLotto() {
   const days = state.days.lotto;
   if (!connected.rsscu) {
     $('#lotto-err').innerHTML = '<div class="sect-err">프로젝트 미연결 — 로그인 실패 또는 화이트리스트 없음</div>';
-    $('#lotto-an').innerHTML = '';
+    $('#lotto-an').innerHTML = ''; $('#list-lotto').innerHTML = '';
     return;
   }
-  const [an, top] = await Promise.all([
+  const [an, top, fb] = await Promise.all([
     sb.rsscu.rpc('admin_daily_stats', { p_app: 'lotto', p_days: days * 2 }),
     sb.rsscu.rpc('admin_top_events', { p_app: 'lotto', p_days: days }),
+    sb.rsscu.from('lotto_feedback').select('*').order('created_at', { ascending: false }).limit(100),
   ]);
+  if (fb.error) {
+    $('#lotto-err').innerHTML = `<div class="sect-err">문의 조회 실패: ${esc(fb.error.message)}\n→ LottoJeongseok 저장소 supabase/migrations/lotto_feedback.sql 적용 확인</div>`;
+  } else {
+    state.lotto = fb.data.map(normLotto);
+    renderList('lotto');
+  }
   $('#lotto-an').innerHTML = an.error
     ? `<div class="sect-err">지표 조회 실패: ${esc(an.error.message)}</div>`
     : anBlock(an.data, top.data, days) + '<p class="fb-link">서버 <code>app_events</code> 기준 — 화면·행동 상세는 Firebase Analytics 병행</p>';
@@ -2149,6 +2164,16 @@ function normHanjul(r) {
   };
 }
 
+function normLotto(r) {
+  return {
+    app: 'lotto', key: 'lotto-' + r.id, id: r.id,
+    deviceId: r.device_id,
+    message: r.message, createdAt: r.created_at,
+    reply: r.reply,
+    meta: [r.app_version && 'v' + r.app_version, r.device_model, [r.platform, r.os_version].filter(Boolean).join(' '), '기기 ' + String(r.device_id).slice(0, 8)].filter(Boolean),
+  };
+}
+
 const DM_INQ_TYPE = { question: '질문', feature: '건의', bug: '버그', other: '기타' };
 function normDM(r) {
   return {
@@ -2167,7 +2192,7 @@ const MAIL_GREETING = { baby: '안녕하세요, 아가하루입니다.', dm: '�
 // 답변이 등록된 문의는 기본이 "읽기 전용 + 수정 버튼" 이다.
 // 편집 중인 카드만 여기 담기고, 목록이 다시 그려져도 편집 상태는 유지된다.
 const editing = new Set();
-const itemOf = (key) => [...state.baby, ...state.haru, ...state.tarot, ...state.hanjul, ...state.dm].find((x) => x.key === key);
+const itemOf = (key) => [...state.baby, ...state.haru, ...state.tarot, ...state.hanjul, ...state.lotto, ...state.dm].find((x) => x.key === key);
 const cardOf = (key) => [...document.querySelectorAll('.card')].find((c) => c.dataset.key === key);
 const hasReply = (it) => !!(it.reply && it.reply.trim());
 
@@ -2175,6 +2200,7 @@ const MAIL_NOTE = {
   haru: '저장하면 앱의 건의 내역에서 사용자에게 보입니다',
   tarot: '저장하면 앱의 건의함에서 "답변: …" 으로 사용자에게 보입니다',
   hanjul: '답변은 사용자 앱에 표시돼요',
+  lotto: '답변은 사용자 앱의 문의 화면에 표시돼요',
   _: '저장된 답변은 기록용 — 사용자 전달은 메일로',
 };
 
@@ -2289,9 +2315,9 @@ async function saveReply(key, card) {
     ({ error } = await (it.id != null
       ? base.eq('id', it.id)
       : base.eq('device_id', it.deviceId).eq('created_at', it.createdAt)));
-  } else if (it.app === 'hanjul') {
-    // replied_at 은 앱의 "새 답변" 빨간 점 기준 — 저장·수정 때마다 갱신, 비우면 둘 다 null
-    ({ error } = await sb.rsscu.from('hj_feedback')
+  } else if (it.app === 'hanjul' || it.app === 'lotto') {
+    // replied_at 은 앱의 "새 답변" 표시 기준 — 저장·수정 때마다 갱신, 비우면 둘 다 null
+    ({ error } = await sb.rsscu.from(it.app === 'hanjul' ? 'hj_feedback' : 'lotto_feedback')
       .update({ reply: text || null, replied_at: text ? new Date().toISOString() : null })
       .eq('id', it.id));
   } else {
@@ -2724,6 +2750,16 @@ function subscribeRealtime() {
         renderList('hanjul');
         $('#list-hanjul .card')?.classList.add('new-item');
         bumpDot('hanjul');
+        document.title = '● 새 문의 — DM Studio Admin';
+      })
+      .subscribe();
+    document.querySelector('[data-live="lotto"]').hidden = false;
+    sb.rsscu.channel('inq-lotto')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'lotto_feedback' }, (payload) => {
+        state.lotto.unshift(normLotto(payload.new));
+        renderList('lotto');
+        $('#list-lotto .card')?.classList.add('new-item');
+        bumpDot('lotto');
         document.title = '● 새 문의 — DM Studio Admin';
       })
       .subscribe();
