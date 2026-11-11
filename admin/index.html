@@ -39,6 +39,8 @@
     --c-calc-soft: #ecfeff;
     --c-tarot: #6d28d9;
     --c-tarot-soft: #f5f3ff;
+    --c-jm: #1e3a5f;
+    --c-jm-soft: #f5efe2;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -64,6 +66,7 @@
   .side-nav [data-app="dm"]     { --c: var(--c-dm);     --c-soft: var(--c-dm-soft); }
   .side-nav [data-app="calc"]   { --c: var(--c-calc);   --c-soft: var(--c-calc-soft); }
   .side-nav [data-app="tarot"]  { --c: var(--c-tarot);  --c-soft: var(--c-tarot-soft); }
+  .side-nav [data-app="jm"]     { --c: var(--c-jm);     --c-soft: var(--c-jm-soft); }
   .side-cap { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; color: var(--text-muted); padding: 7px 10px 5px; }
   .side-nav a.nav-app { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 700; color: var(--text-2); padding: 8px 10px; border-radius: 10px; }
   .side-nav a.nav-app .ico { width: 17px; height: 17px; border-radius: 5px; flex: 0 0 auto; object-fit: cover; }
@@ -127,6 +130,7 @@
   .app-sect[data-app="haru"]  { --c: var(--c-haru);  --c-soft: var(--c-haru-soft); }
   .app-sect[data-app="lotto"] { --c: var(--c-lotto); --c-soft: var(--c-lotto-soft); }
   .app-sect[data-app="hanjul"] { --c: var(--c-hanjul); --c-soft: var(--c-hanjul-soft); }
+  .app-sect[data-app="jm"]     { --c: var(--c-jm);     --c-soft: var(--c-jm-soft); }
   .app-sect[data-app="dm"]    { --c: var(--c-dm);    --c-soft: var(--c-dm-soft); }
   .app-sect[data-app="calc"]  { --c: var(--c-calc);  --c-soft: var(--c-calc-soft); }
   .app-sect[data-app="tarot"] { --c: var(--c-tarot); --c-soft: var(--c-tarot-soft); }
@@ -434,6 +438,12 @@
         <a href="#" data-app="hanjul" data-sub="inq">문의함<span class="dot" hidden></span></a>
       </div>
 
+      <a href="#" class="nav-app" data-app="jm"><img class="ico" src="../assets/app-jamirok.png" alt="">자미록<span class="dot" hidden></span></a>
+      <div class="side-subs" data-app="jm" hidden>
+        <a href="#" data-app="jm" data-sub="an" class="on">애널리틱스</a>
+        <a href="#" data-app="jm" data-sub="inq">문의함<span class="dot" hidden></span></a>
+      </div>
+
       <a href="#" class="nav-app" data-app="calc"><span class="ico emoji">🧮</span>계산기연구소</a>
       <div class="side-subs" data-app="calc" hidden>
         <a href="#" data-app="calc" data-sub="req" class="on">요청·문의</a>
@@ -452,7 +462,7 @@
   <div id="login-view" hidden>
     <div class="mark">DM</div>
     <h1>어드민 콘솔</h1>
-    <p>아가하루 · 오늘하루 · 하루타로 · 로또정석 · 한줄 · 계산기연구소 · DeskMoment의 문의와 지표를 한 곳에서.</p>
+    <p>아가하루 · 오늘하루 · 하루타로 · 로또정석 · 한줄 · 자미록 · 계산기연구소 · DeskMoment의 문의와 지표를 한 곳에서.</p>
     <label>이메일</label>
     <input id="email" type="email" autocomplete="username" value="seongjong@deskmomentstudio.com">
     <label>비밀번호</label>
@@ -656,6 +666,34 @@
       </div>
     </section>
 
+    <section class="app-sect" id="sect-jm" data-app="jm">
+      <div class="sect-head">
+        <div class="app-ico"><img src="../assets/app-jamirok.png" alt="자미록 앱 아이콘"></div>
+        <h2>자미록<span class="sub">자미두수 명반·풀이 · 익명 이벤트(설치 ID 기준 DAU) · 답변은 사용자 앱에 표시됨</span></h2>
+        <div class="head-right">
+          <div class="live-dot" hidden data-live="jm"><i></i>실시간</div>
+          <div class="seg sect-days" data-app="jm">
+            <button data-d="7">7일</button><button data-d="14" class="on">14일</button><button data-d="30">30일</button>
+          </div>
+        </div>
+      </div>
+      <nav class="subnav" id="jm-subnav">
+        <button data-sub="an" class="on">애널리틱스</button>
+        <button data-sub="inq">문의함</button>
+      </nav>
+
+      <div id="jm-err"></div>
+
+      <div class="subpane" data-sub="an">
+        <div id="jm-an"><div class="sk sk-stats"></div><div class="sk sk-chart"></div></div>
+      </div>
+
+      <div class="subpane" data-sub="inq" hidden>
+        <div class="inq-title">문의함 <span class="cnt" id="jm-cnt" hidden></span></div>
+        <div id="list-jm"><div class="sk sk-card"></div></div>
+      </div>
+    </section>
+
     <section class="app-sect" id="sect-calc" data-app="calc">
       <div class="sect-head">
         <div class="app-ico">🧮</div>
@@ -786,7 +824,7 @@ for (const [key, p] of Object.entries(PROJECTS)) {
 
 const $ = (s) => document.querySelector(s);
 const connected = { baby: false, rsscu: false, dm: false };
-const state = { baby: [], haru: [], tarot: [], hanjul: [], lotto: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, dm: 14, calc: 30 } };
+const state = { baby: [], haru: [], tarot: [], hanjul: [], jm: [], lotto: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, jm: 14, dm: 14, calc: 30 } };
 const chartData = {};   // chartId → {rows, valueKey, name}
 let chartSeq = 0;
 
@@ -882,9 +920,9 @@ function enterApp() {
 
 // ── 탭 전환 (좌측 사이드바 — 앱 하나씩만 표시) ─────────────────
 // 하위 탭이 있는 앱은 사이드바에서 펼쳐지고, 좁은 화면에선 섹션 안 탭 줄(.subnav)이 대신한다.
-const SUB_DEFAULT = { baby: 'an', haru: 'an', tarot: 'an', lotto: 'an', hanjul: 'an', calc: 'req' };
+const SUB_DEFAULT = { baby: 'an', haru: 'an', tarot: 'an', lotto: 'an', hanjul: 'an', jm: 'an', calc: 'req' };
 const subState = { ...SUB_DEFAULT };
-const INQ_SUB = { baby: 'inq', haru: 'inq', tarot: 'inq', hanjul: 'inq', lotto: 'inq' };   // 새 문의 뱃지를 지울 하위 탭
+const INQ_SUB = { baby: 'inq', haru: 'inq', tarot: 'inq', hanjul: 'inq', jm: 'inq', lotto: 'inq' };   // 새 문의 뱃지를 지울 하위 탭
 
 function showTab(app) {
   document.querySelectorAll('.app-sect').forEach((s) => s.classList.toggle('active', s.dataset.app === app));
@@ -915,6 +953,9 @@ const SUB_HOOK = {
   },
   hanjul(sub) {
     document.querySelector('.sect-days[data-app="hanjul"]').style.visibility = sub === 'an' ? '' : 'hidden';
+  },
+  jm(sub) {
+    document.querySelector('.sect-days[data-app="jm"]').style.visibility = sub === 'an' ? '' : 'hidden';
   },
   lotto(sub) {
     ltState.sub = sub;
@@ -999,7 +1040,7 @@ document.addEventListener('click', (e) => {
   const app = b.closest('.sect-days').dataset.app;
   state.days[app] = Number(b.dataset.d);
   b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-  ({ baby: loadBaby, haru: loadHaru, tarot: loadTarot, lotto: loadLotto, hanjul: loadHanjul, dm: loadDM, calc: loadCalcAn })[app]();
+  ({ baby: loadBaby, haru: loadHaru, tarot: loadTarot, lotto: loadLotto, hanjul: loadHanjul, jm: loadJm, dm: loadDM, calc: loadCalcAn })[app]();
   if (app === 'haru' && subState.haru === 'memo') loadHaruMemo();
 });
 
@@ -1044,7 +1085,7 @@ function topEvHtml(rows) {
 
 async function loadAll() {
   chartSeq = 0; for (const k of Object.keys(chartData)) delete chartData[k];
-  loadBaby(); loadHaru(); loadTarot(); loadLotto(); loadHanjul(); loadDM(); loadCalc();
+  loadBaby(); loadHaru(); loadTarot(); loadLotto(); loadHanjul(); loadJm(); loadDM(); loadCalc();
 }
 
 async function loadBaby() {
@@ -1374,6 +1415,72 @@ async function loadHanjul() {
       <div class="chart-card"><h3>🗑 걸러낼 후보 (스킵 상위)</h3>${rankHtml(worst.data, '스킵')}</div>
     </div>
     <p class="fb-link">문의는 앱 문의함(<code>hj_feedback</code>) — 답변은 앱에 표시 · 이벤트에 기기 ID가 없어 DAU는 집계 불가</p>`;
+}
+
+async function loadJm() {
+  const days = state.days.jm;
+  if (!connected.rsscu) {
+    $('#jm-err').innerHTML = '<div class="sect-err">프로젝트 미연결 — 로그인 실패 또는 화이트리스트 없음</div>';
+    $('#jm-an').innerHTML = ''; $('#list-jm').innerHTML = '';
+    return;
+  }
+  const [an, top, funnel, surf, fb] = await Promise.all([
+    sb.rsscu.rpc('admin_jm_daily', { p_days: days * 2 }),
+    sb.rsscu.rpc('admin_jm_top_events', { p_days: days }),
+    sb.rsscu.rpc('admin_jm_funnel', { p_days: days }),
+    sb.rsscu.rpc('admin_jm_surfaces', { p_days: days }),
+    sb.rsscu.from('jamirok_feedback').select('*').order('created_at', { ascending: false }).limit(100),
+  ]);
+  if (fb.error) {
+    $('#jm-err').innerHTML = `<div class="sect-err">문의함 조회 실패: ${esc(fb.error.message)}\n→ admin/setup/jamirok.sql 적용 확인</div>`;
+  } else {
+    state.jm = fb.data.map(normJm);
+    renderList('jm');
+  }
+  if (an.error) {
+    $('#jm-an').innerHTML = `<div class="sect-err">지표 조회 실패: ${esc(an.error.message)}\n→ admin/setup/jamirok.sql 적용 필요</div>`;
+    return;
+  }
+  const { prev, cur } = split(an.data, days);
+  const sum = (rs, k) => rs.reduce((a, r) => a + Number(r[k]), 0);
+  const today = cur[cur.length - 1] ?? {};
+  const yday = cur[cur.length - 2] ?? {};
+  const maxDau = Math.max(...cur.map((r) => Number(r.dau)), 0);
+  // 퍼널: 기기 수 기준, 첫 단계 대비 비율
+  const fRows = funnel.data ?? [];
+  const base = Number(fRows[0]?.devices ?? 0);
+  const LABEL = { app_open: '앱 실행', chart_view: '명반 보기', palace_view: '궁 상세', deep_offer_view: '깊은 풀이 제안', deep_unlock_earned: '깊은 풀이 해금(광고)', prompt_offer_view: 'AI 질문 화면', prompt_earned: 'AI 질문 광고 완료', prompt_open: 'AI 열기/공유', feedback_sent: '문의 보냄' };
+  const funnelHtml = fRows.map((r) => {
+    const n = Number(r.devices); const pct = base ? Math.round(n / base * 100) : 0;
+    return `<div class="rank-row"><span class="no">${r.ord}</span><span class="q">${esc(LABEL[r.step] ?? r.step)}</span><span class="n"><b>${fmt(n)}</b> 기기 · ${pct}%</span></div>`;
+  }).join('') || '<div class="empty">데이터 없음</div>';
+  // 표면: AI 종류 · 배너 표면 · 궁
+  const sRows = surf.data ?? [];
+  const surfHtml = (ev, title) => {
+    const rows = sRows.filter((r) => r.event === ev).slice(0, 12);
+    return `<div class="chart-card"><h3>${title}</h3>${rows.map((r) => `<div class="rank-row"><span class="q">${esc(r.surface)}</span><span class="n"><b>${fmt(r.cnt)}</b> · ${fmt(r.devices)} 기기</span></div>`).join('') || '<div class="empty">데이터 없음</div>'}</div>`;
+  };
+  $('#jm-an').innerHTML =
+    statHtml([
+      { k: `활성 기기 · 최대/일`, v: fmt(maxDau), d: delta(Number(today.dau ?? 0), Number(yday.dau ?? 0), '오늘 vs 전일') },
+      { k: `앱 실행 · ${days}일`, v: fmt(sum(cur, 'opens')), d: delta(sum(cur, 'opens'), prev.length ? sum(prev, 'opens') : null, `이전 ${days}일`) },
+      { k: `AI 질문 열기 · ${days}일`, v: fmt(sum(cur, 'prompts')), d: delta(sum(cur, 'prompts'), prev.length ? sum(prev, 'prompts') : null, `이전 ${days}일`) },
+      { k: `깊은 풀이 해금 · ${days}일`, v: fmt(sum(cur, 'unlocks')), d: delta(sum(cur, 'unlocks'), prev.length ? sum(prev, 'unlocks') : null, `이전 ${days}일`) },
+    ]) +
+    `<div class="charts2">
+      ${chartCard('일별 활성 기기 (DAU)', cur, 'dau', '기기')}
+      ${chartCard('일별 앱 실행', cur, 'opens', '실행')}
+    </div>` +
+    `<div class="charts2" style="margin-top:12px">
+      <div class="chart-card"><h3>🪜 퍼널 (기기 수 · ${days}일)</h3>${funnelHtml}</div>
+      ${surfHtml('prompt_open', '🤖 AI 종류별 열기')}
+    </div>
+    <div class="charts2" style="margin-top:12px">
+      ${surfHtml('palace_view', '🏛 많이 본 궁')}
+      ${surfHtml('ad_impression', '📣 배너 노출 표면')}
+    </div>` +
+    topEvHtml(top.data) +
+    `<p class="fb-link">문의는 앱 문의함(<code>jamirok_feedback</code>) — 답변은 앱에 표시 · 이벤트는 설치 ID 기준(생년월일·명반 없음)</p>`;
 }
 
 // ── 로또정석 어드민 ──────────────────────
@@ -2164,6 +2271,16 @@ function normHanjul(r) {
   };
 }
 
+function normJm(r) {
+  return {
+    app: 'jm', key: 'jm-' + r.id, id: r.id,
+    deviceId: r.device_id,
+    message: r.message, createdAt: r.created_at,
+    reply: r.reply,
+    meta: [r.app_version && 'v' + r.app_version, r.platform, r.device_model, r.os_version, '기기 ' + String(r.device_id).slice(0, 8)].filter(Boolean),
+  };
+}
+
 function normLotto(r) {
   return {
     app: 'lotto', key: 'lotto-' + r.id, id: r.id,
@@ -2192,7 +2309,7 @@ const MAIL_GREETING = { baby: '안녕하세요, 아가하루입니다.', dm: '�
 // 답변이 등록된 문의는 기본이 "읽기 전용 + 수정 버튼" 이다.
 // 편집 중인 카드만 여기 담기고, 목록이 다시 그려져도 편집 상태는 유지된다.
 const editing = new Set();
-const itemOf = (key) => [...state.baby, ...state.haru, ...state.tarot, ...state.hanjul, ...state.lotto, ...state.dm].find((x) => x.key === key);
+const itemOf = (key) => [...state.baby, ...state.haru, ...state.tarot, ...state.hanjul, ...state.jm, ...state.lotto, ...state.dm].find((x) => x.key === key);
 const cardOf = (key) => [...document.querySelectorAll('.card')].find((c) => c.dataset.key === key);
 const hasReply = (it) => !!(it.reply && it.reply.trim());
 
@@ -2200,6 +2317,7 @@ const MAIL_NOTE = {
   haru: '저장하면 앱의 건의 내역에서 사용자에게 보입니다',
   tarot: '저장하면 앱의 건의함에서 "답변: …" 으로 사용자에게 보입니다',
   hanjul: '답변은 사용자 앱에 표시돼요',
+  jm: '답변은 사용자 앱의 문의하기 화면에 표시돼요',
   lotto: '답변은 사용자 앱의 문의 화면에 표시돼요',
   _: '저장된 답변은 기록용 — 사용자 전달은 메일로',
 };
@@ -2315,9 +2433,9 @@ async function saveReply(key, card) {
     ({ error } = await (it.id != null
       ? base.eq('id', it.id)
       : base.eq('device_id', it.deviceId).eq('created_at', it.createdAt)));
-  } else if (it.app === 'hanjul' || it.app === 'lotto') {
+  } else if (it.app === 'hanjul' || it.app === 'lotto' || it.app === 'jm') {
     // replied_at 은 앱의 "새 답변" 표시 기준 — 저장·수정 때마다 갱신, 비우면 둘 다 null
-    ({ error } = await sb.rsscu.from(it.app === 'hanjul' ? 'hj_feedback' : 'lotto_feedback')
+    ({ error } = await sb.rsscu.from({ hanjul: 'hj_feedback', lotto: 'lotto_feedback', jm: 'jamirok_feedback' }[it.app])
       .update({ reply: text || null, replied_at: text ? new Date().toISOString() : null })
       .eq('id', it.id));
   } else {
@@ -2750,6 +2868,16 @@ function subscribeRealtime() {
         renderList('hanjul');
         $('#list-hanjul .card')?.classList.add('new-item');
         bumpDot('hanjul');
+        document.title = '● 새 문의 — DM Studio Admin';
+      })
+      .subscribe();
+    document.querySelector('[data-live="jm"]').hidden = false;
+    sb.rsscu.channel('inq-jm')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'jamirok_feedback' }, (payload) => {
+        state.jm.unshift(normJm(payload.new));
+        renderList('jm');
+        $('#list-jm .card')?.classList.add('new-item');
+        bumpDot('jm');
         document.title = '● 새 문의 — DM Studio Admin';
       })
       .subscribe();
