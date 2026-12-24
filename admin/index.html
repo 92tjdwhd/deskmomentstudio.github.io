@@ -41,6 +41,8 @@
     --c-tarot-soft: #f5f3ff;
     --c-jm: #1e3a5f;
     --c-jm-soft: #f5efe2;
+    --c-gw: #7c3fc4;
+    --c-gw-soft: #f3eafe;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -67,6 +69,7 @@
   .side-nav [data-app="calc"]   { --c: var(--c-calc);   --c-soft: var(--c-calc-soft); }
   .side-nav [data-app="tarot"]  { --c: var(--c-tarot);  --c-soft: var(--c-tarot-soft); }
   .side-nav [data-app="jm"]     { --c: var(--c-jm);     --c-soft: var(--c-jm-soft); }
+  .side-nav [data-app="gw"]     { --c: var(--c-gw);     --c-soft: var(--c-gw-soft); }
   .side-cap { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; color: var(--text-muted); padding: 7px 10px 5px; }
   .side-nav a.nav-app { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 700; color: var(--text-2); padding: 8px 10px; border-radius: 10px; }
   .side-nav a.nav-app .ico { width: 17px; height: 17px; border-radius: 5px; flex: 0 0 auto; object-fit: cover; }
@@ -131,6 +134,7 @@
   .app-sect[data-app="lotto"] { --c: var(--c-lotto); --c-soft: var(--c-lotto-soft); }
   .app-sect[data-app="hanjul"] { --c: var(--c-hanjul); --c-soft: var(--c-hanjul-soft); }
   .app-sect[data-app="jm"]     { --c: var(--c-jm);     --c-soft: var(--c-jm-soft); }
+  .app-sect[data-app="gw"]     { --c: var(--c-gw);     --c-soft: var(--c-gw-soft); }
   .app-sect[data-app="dm"]    { --c: var(--c-dm);    --c-soft: var(--c-dm-soft); }
   .app-sect[data-app="calc"]  { --c: var(--c-calc);  --c-soft: var(--c-calc-soft); }
   .app-sect[data-app="tarot"] { --c: var(--c-tarot); --c-soft: var(--c-tarot-soft); }
@@ -444,6 +448,8 @@
         <a href="#" data-app="jm" data-sub="inq">문의함<span class="dot" hidden></span></a>
       </div>
 
+      <a href="#" class="nav-app" data-app="gw"><img class="ico" src="../assets/app-gwiro.png" alt="">귀로<span class="dot" hidden></span></a>
+
       <a href="#" class="nav-app" data-app="calc"><span class="ico emoji">🧮</span>계산기연구소</a>
       <div class="side-subs" data-app="calc" hidden>
         <a href="#" data-app="calc" data-sub="req" class="on">요청·문의</a>
@@ -694,6 +700,20 @@
       </div>
     </section>
 
+    <section class="app-sect" id="sect-gw" data-app="gw">
+      <div class="sect-head">
+        <div class="app-ico"><img src="../assets/app-gwiro.png" alt="귀로 앱 아이콘"></div>
+        <h2>귀로<span class="sub">PDF·문서 읽어주는 앱 · 일반 문의와 읽기 신고 · 답변은 사용자 앱에 표시됨</span></h2>
+        <div class="head-right">
+          <div class="live-dot" hidden data-live="gw"><i></i>실시간</div>
+        </div>
+      </div>
+
+      <div id="gw-err"></div>
+      <div class="inq-title">문의함 <span class="cnt" id="gw-cnt" hidden></span></div>
+      <div id="list-gw"><div class="sk sk-card"></div></div>
+    </section>
+
     <section class="app-sect" id="sect-calc" data-app="calc">
       <div class="sect-head">
         <div class="app-ico">🧮</div>
@@ -824,7 +844,7 @@ for (const [key, p] of Object.entries(PROJECTS)) {
 
 const $ = (s) => document.querySelector(s);
 const connected = { baby: false, rsscu: false, dm: false };
-const state = { baby: [], haru: [], tarot: [], hanjul: [], jm: [], lotto: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, jm: 14, dm: 14, calc: 30 } };
+const state = { baby: [], haru: [], tarot: [], hanjul: [], jm: [], gw: [], lotto: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, jm: 14, dm: 14, calc: 30 } };
 const chartData = {};   // chartId → {rows, valueKey, name}
 let chartSeq = 0;
 
@@ -1040,7 +1060,7 @@ document.addEventListener('click', (e) => {
   const app = b.closest('.sect-days').dataset.app;
   state.days[app] = Number(b.dataset.d);
   b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-  ({ baby: loadBaby, haru: loadHaru, tarot: loadTarot, lotto: loadLotto, hanjul: loadHanjul, jm: loadJm, dm: loadDM, calc: loadCalcAn })[app]();
+  ({ baby: loadBaby, haru: loadHaru, tarot: loadTarot, lotto: loadLotto, hanjul: loadHanjul, jm: loadJm, gw: loadGw, dm: loadDM, calc: loadCalcAn })[app]();
   if (app === 'haru' && subState.haru === 'memo') loadHaruMemo();
 });
 
@@ -1085,7 +1105,7 @@ function topEvHtml(rows) {
 
 async function loadAll() {
   chartSeq = 0; for (const k of Object.keys(chartData)) delete chartData[k];
-  loadBaby(); loadHaru(); loadTarot(); loadLotto(); loadHanjul(); loadJm(); loadDM(); loadCalc();
+  loadBaby(); loadHaru(); loadTarot(); loadLotto(); loadHanjul(); loadJm(); loadGw(); loadDM(); loadCalc();
 }
 
 async function loadBaby() {
@@ -1415,6 +1435,24 @@ async function loadHanjul() {
       <div class="chart-card"><h3>🗑 걸러낼 후보 (스킵 상위)</h3>${rankHtml(worst.data, '스킵')}</div>
     </div>
     <p class="fb-link">문의는 앱 문의함(<code>hj_feedback</code>) — 답변은 앱에 표시 · 이벤트에 기기 ID가 없어 DAU는 집계 불가</p>`;
+}
+
+// 귀로 — 문의함만 있다(이벤트 수집 없음). → admin/setup/gwiro.sql
+async function loadGw() {
+  if (!connected.rsscu) {
+    $('#gw-err').innerHTML = '<div class="sect-err">프로젝트 미연결 — 로그인 실패 또는 화이트리스트 없음</div>';
+    $('#list-gw').innerHTML = '';
+    return;
+  }
+  const fb = await sb.rsscu.from('gwiro_feedback').select('*').order('created_at', { ascending: false }).limit(200);
+  if (fb.error) {
+    $('#gw-err').innerHTML = `<div class="sect-err">문의함 조회 실패: ${esc(fb.error.message)}\n→ admin/setup/gwiro.sql 적용 확인</div>`;
+    $('#list-gw').innerHTML = '';
+    return;
+  }
+  $('#gw-err').innerHTML = '';
+  state.gw = fb.data.map(normGw);
+  renderList('gw');
 }
 
 async function loadJm() {
@@ -2281,6 +2319,33 @@ function normJm(r) {
   };
 }
 
+const GW_ISSUE = { choppy: '끊겨 읽음', wrong: '잘못 읽음', order: '순서가 이상함', skipped: '빠뜨리고 읽음', other: '기타' };
+function normGw(r) {
+  // 읽기 신고는 사용자가 확인하고 보낸 문장과 앞뒤 한 문장이 context 에 있다
+  const c = r.context ?? {};
+  const reading = r.kind === 'reading';
+  const lines = [r.message];
+  if (reading) {
+    lines.push('');
+    if (c.before) lines.push('앞  ' + c.before);
+    if (c.sentence) lines.push('▶  ' + c.sentence);
+    if (c.after) lines.push('뒤  ' + c.after);
+  }
+  return {
+    app: 'gw', key: 'gw-' + r.id, id: r.id,
+    deviceId: r.device_id,
+    message: lines.join('\n'), createdAt: r.created_at,
+    reply: r.reply,
+    meta: [
+      reading ? '읽기 신고 · ' + (GW_ISSUE[r.issue] ?? r.issue ?? '') : '일반 문의',
+      reading && c.format && String(c.format).toUpperCase(),
+      reading && c.voice, reading && c.speed && c.speed + '배',
+      r.app_version && 'v' + r.app_version, [r.platform, r.os_version].filter(Boolean).join(' '),
+      '기기 ' + String(r.device_id).slice(0, 8),
+    ].filter(Boolean),
+  };
+}
+
 function normLotto(r) {
   return {
     app: 'lotto', key: 'lotto-' + r.id, id: r.id,
@@ -2309,7 +2374,7 @@ const MAIL_GREETING = { baby: '안녕하세요, 아가하루입니다.', dm: '�
 // 답변이 등록된 문의는 기본이 "읽기 전용 + 수정 버튼" 이다.
 // 편집 중인 카드만 여기 담기고, 목록이 다시 그려져도 편집 상태는 유지된다.
 const editing = new Set();
-const itemOf = (key) => [...state.baby, ...state.haru, ...state.tarot, ...state.hanjul, ...state.jm, ...state.lotto, ...state.dm].find((x) => x.key === key);
+const itemOf = (key) => [...state.baby, ...state.haru, ...state.tarot, ...state.hanjul, ...state.jm, ...state.gw, ...state.lotto, ...state.dm].find((x) => x.key === key);
 const cardOf = (key) => [...document.querySelectorAll('.card')].find((c) => c.dataset.key === key);
 const hasReply = (it) => !!(it.reply && it.reply.trim());
 
@@ -2318,6 +2383,7 @@ const MAIL_NOTE = {
   tarot: '저장하면 앱의 건의함에서 "답변: …" 으로 사용자에게 보입니다',
   hanjul: '답변은 사용자 앱에 표시돼요',
   jm: '답변은 사용자 앱의 문의하기 화면에 표시돼요',
+  gw: '답변은 사용자 앱의 문의하기 화면에 표시돼요',
   lotto: '답변은 사용자 앱의 문의 화면에 표시돼요',
   _: '저장된 답변은 기록용 — 사용자 전달은 메일로',
 };
@@ -2433,9 +2499,9 @@ async function saveReply(key, card) {
     ({ error } = await (it.id != null
       ? base.eq('id', it.id)
       : base.eq('device_id', it.deviceId).eq('created_at', it.createdAt)));
-  } else if (it.app === 'hanjul' || it.app === 'lotto' || it.app === 'jm') {
+  } else if (it.app === 'hanjul' || it.app === 'lotto' || it.app === 'jm' || it.app === 'gw') {
     // replied_at 은 앱의 "새 답변" 표시 기준 — 저장·수정 때마다 갱신, 비우면 둘 다 null
-    ({ error } = await sb.rsscu.from({ hanjul: 'hj_feedback', lotto: 'lotto_feedback', jm: 'jamirok_feedback' }[it.app])
+    ({ error } = await sb.rsscu.from({ hanjul: 'hj_feedback', lotto: 'lotto_feedback', jm: 'jamirok_feedback', gw: 'gwiro_feedback' }[it.app])
       .update({ reply: text || null, replied_at: text ? new Date().toISOString() : null })
       .eq('id', it.id));
   } else {
@@ -2878,6 +2944,16 @@ function subscribeRealtime() {
         renderList('jm');
         $('#list-jm .card')?.classList.add('new-item');
         bumpDot('jm');
+        document.title = '● 새 문의 — DM Studio Admin';
+      })
+      .subscribe();
+    document.querySelector('[data-live="gw"]').hidden = false;
+    sb.rsscu.channel('inq-gw')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gwiro_feedback' }, (payload) => {
+        state.gw.unshift(normGw(payload.new));
+        renderList('gw');
+        $('#list-gw .card')?.classList.add('new-item');
+        bumpDot('gw');
         document.title = '● 새 문의 — DM Studio Admin';
       })
       .subscribe();

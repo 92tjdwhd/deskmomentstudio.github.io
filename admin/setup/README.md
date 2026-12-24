@@ -21,6 +21,7 @@
    - `haru-memo.sql` = 오늘하루 일진 기록(메모) 지표. 앱 1.2.0 이벤트를 읽는다
 4. `calclab.sql` 도 실행 — 계산기연구소(CalcLab) 탭
 5. `jamirok.sql` 도 실행 — 자미록 탭 (문의함 `jamirok_feedback` + 이벤트 `jamirok_events` + `admin_jm_*` RPC. 앱 저장소 `jamirok/supabase/migrations/0001` 과 같은 파일)
+6. `gwiro.sql` 도 실행 — 귀로 탭 (문의함 `gwiro_feedback`: 일반 문의 + 읽기 신고. 이벤트 수집 없음. 앱 저장소 `guiro/supabase/migrations/0001` 과 같은 파일)
    - `cl_inquiries`·`cl_events`·`cl_constants` 는 정책이 완전히 잠긴 테이블이라
      테이블 권한은 하나도 열지 않고 `admin_cl_*` SECURITY DEFINER RPC로만 오간다
      (함수마다 첫 줄 admin_users 검사 + `REVOKE EXECUTE FROM PUBLIC, anon`)
