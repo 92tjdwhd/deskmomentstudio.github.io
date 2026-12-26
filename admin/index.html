@@ -449,6 +449,10 @@
       </div>
 
       <a href="#" class="nav-app" data-app="gw"><img class="ico" src="../assets/app-gwiro.png" alt="">귀로<span class="dot" hidden></span></a>
+      <div class="side-subs" data-app="gw" hidden>
+        <a href="#" data-app="gw" data-sub="an" class="on">애널리틱스</a>
+        <a href="#" data-app="gw" data-sub="inq">문의함<span class="dot" hidden></span></a>
+      </div>
 
       <a href="#" class="nav-app" data-app="calc"><span class="ico emoji">🧮</span>계산기연구소</a>
       <div class="side-subs" data-app="calc" hidden>
@@ -703,15 +707,29 @@
     <section class="app-sect" id="sect-gw" data-app="gw">
       <div class="sect-head">
         <div class="app-ico"><img src="../assets/app-gwiro.png" alt="귀로 앱 아이콘"></div>
-        <h2>귀로<span class="sub">PDF·문서 읽어주는 앱 · 일반 문의와 읽기 신고 · 답변은 사용자 앱에 표시됨</span></h2>
+        <h2>귀로<span class="sub">PDF·문서 읽어주는 앱 · 익명 이벤트(설치 ID 기준 DAU) · 일반 문의와 읽기 신고 · 답변은 사용자 앱에 표시됨</span></h2>
         <div class="head-right">
           <div class="live-dot" hidden data-live="gw"><i></i>실시간</div>
+          <div class="seg sect-days" data-app="gw">
+            <button data-d="7">7일</button><button data-d="14" class="on">14일</button><button data-d="30">30일</button>
+          </div>
         </div>
       </div>
+      <nav class="subnav" id="gw-subnav">
+        <button data-sub="an" class="on">애널리틱스</button>
+        <button data-sub="inq">문의함</button>
+      </nav>
 
       <div id="gw-err"></div>
-      <div class="inq-title">문의함 <span class="cnt" id="gw-cnt" hidden></span></div>
-      <div id="list-gw"><div class="sk sk-card"></div></div>
+
+      <div class="subpane" data-sub="an">
+        <div id="gw-an"><div class="sk sk-stats"></div><div class="sk sk-chart"></div></div>
+      </div>
+
+      <div class="subpane" data-sub="inq" hidden>
+        <div class="inq-title">문의함 <span class="cnt" id="gw-cnt" hidden></span></div>
+        <div id="list-gw"><div class="sk sk-card"></div></div>
+      </div>
     </section>
 
     <section class="app-sect" id="sect-calc" data-app="calc">
@@ -844,7 +862,7 @@ for (const [key, p] of Object.entries(PROJECTS)) {
 
 const $ = (s) => document.querySelector(s);
 const connected = { baby: false, rsscu: false, dm: false };
-const state = { baby: [], haru: [], tarot: [], hanjul: [], jm: [], gw: [], lotto: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, jm: 14, dm: 14, calc: 30 } };
+const state = { baby: [], haru: [], tarot: [], hanjul: [], jm: [], gw: [], lotto: [], dm: [], days: { baby: 14, haru: 14, tarot: 14, lotto: 14, hanjul: 14, jm: 14, gw: 14, dm: 14, calc: 30 } };
 const chartData = {};   // chartId → {rows, valueKey, name}
 let chartSeq = 0;
 
@@ -940,9 +958,9 @@ function enterApp() {
 
 // ── 탭 전환 (좌측 사이드바 — 앱 하나씩만 표시) ─────────────────
 // 하위 탭이 있는 앱은 사이드바에서 펼쳐지고, 좁은 화면에선 섹션 안 탭 줄(.subnav)이 대신한다.
-const SUB_DEFAULT = { baby: 'an', haru: 'an', tarot: 'an', lotto: 'an', hanjul: 'an', jm: 'an', calc: 'req' };
+const SUB_DEFAULT = { baby: 'an', haru: 'an', tarot: 'an', lotto: 'an', hanjul: 'an', jm: 'an', gw: 'an', calc: 'req' };
 const subState = { ...SUB_DEFAULT };
-const INQ_SUB = { baby: 'inq', haru: 'inq', tarot: 'inq', hanjul: 'inq', jm: 'inq', lotto: 'inq' };   // 새 문의 뱃지를 지울 하위 탭
+const INQ_SUB = { baby: 'inq', haru: 'inq', tarot: 'inq', hanjul: 'inq', jm: 'inq', gw: 'inq', lotto: 'inq' };   // 새 문의 뱃지를 지울 하위 탭
 
 function showTab(app) {
   document.querySelectorAll('.app-sect').forEach((s) => s.classList.toggle('active', s.dataset.app === app));
@@ -976,6 +994,9 @@ const SUB_HOOK = {
   },
   jm(sub) {
     document.querySelector('.sect-days[data-app="jm"]').style.visibility = sub === 'an' ? '' : 'hidden';
+  },
+  gw(sub) {
+    document.querySelector('.sect-days[data-app="gw"]').style.visibility = sub === 'an' ? '' : 'hidden';
   },
   lotto(sub) {
     ltState.sub = sub;
@@ -1437,22 +1458,95 @@ async function loadHanjul() {
     <p class="fb-link">문의는 앱 문의함(<code>hj_feedback</code>) — 답변은 앱에 표시 · 이벤트에 기기 ID가 없어 DAU는 집계 불가</p>`;
 }
 
-// 귀로 — 문의함만 있다(이벤트 수집 없음). → admin/setup/gwiro.sql
+// 귀로 — 문의함 + 익명 이벤트(gwiro_events). → admin/setup/gwiro.sql
+// 이벤트 이름은 앱 저장소 lib/features/analytics/analytics.dart 의 AnalyticsEvents 와 같다.
 async function loadGw() {
+  const days = state.days.gw;
   if (!connected.rsscu) {
     $('#gw-err').innerHTML = '<div class="sect-err">프로젝트 미연결 — 로그인 실패 또는 화이트리스트 없음</div>';
-    $('#list-gw').innerHTML = '';
+    $('#gw-an').innerHTML = ''; $('#list-gw').innerHTML = '';
     return;
   }
-  const fb = await sb.rsscu.from('gwiro_feedback').select('*').order('created_at', { ascending: false }).limit(200);
+  const [an, top, funnel, surf, fb] = await Promise.all([
+    sb.rsscu.rpc('admin_gw_daily', { p_days: days * 2 }),
+    sb.rsscu.rpc('admin_gw_top_events', { p_days: days }),
+    sb.rsscu.rpc('admin_gw_funnel', { p_days: days }),
+    sb.rsscu.rpc('admin_gw_surfaces', { p_days: days }),
+    sb.rsscu.from('gwiro_feedback').select('*').order('created_at', { ascending: false }).limit(200),
+  ]);
+  // 문의함은 지표와 별개 — 지표 조회가 실패해도 문의는 보이게 먼저 처리한다
   if (fb.error) {
     $('#gw-err').innerHTML = `<div class="sect-err">문의함 조회 실패: ${esc(fb.error.message)}\n→ admin/setup/gwiro.sql 적용 확인</div>`;
     $('#list-gw').innerHTML = '';
+  } else {
+    $('#gw-err').innerHTML = '';
+    state.gw = fb.data.map(normGw);
+    renderList('gw');
+  }
+  if (an.error) {
+    $('#gw-an').innerHTML = `<div class="sect-err">지표 조회 실패: ${esc(an.error.message)}\n→ admin/setup/gwiro.sql 적용 필요 (gwiro_events · admin_gw_*)</div>`;
     return;
   }
-  $('#gw-err').innerHTML = '';
-  state.gw = fb.data.map(normGw);
-  renderList('gw');
+  const { prev, cur } = split(an.data, days);
+  const sum = (rs, k) => rs.reduce((a, r) => a + Number(r[k]), 0);
+  const today = cur[cur.length - 1] ?? {};
+  const yday = cur[cur.length - 2] ?? {};
+  const maxDau = Math.max(...cur.map((r) => Number(r.dau)), 0);
+  const vsPrev = (k) => delta(sum(cur, k), prev.length ? sum(prev, k) : null, `이전 ${days}일`);
+  // 퍼널: 기기 수 기준, 첫 단계 대비 비율
+  const fRows = funnel.data ?? [];
+  const base = Number(fRows[0]?.devices ?? 0);
+  const LABEL = { app_open: '앱 열기', doc_import: '문서 가져오기', play_start: '재생 시작', model_download_start: '자연 음성 받기 시작', model_download_done: '자연 음성 받기 완료', doc_finished: '끝까지 들음', reward_tap: '광고 숨기기 누름', reward_earned: '광고 끝까지 봄', feedback_sent: '문의 보냄' };
+  const funnelHtml = fRows.map((r) => {
+    const n = Number(r.devices); const pct = base ? Math.round(n / base * 100) : 0;
+    return `<div class="rank-row"><span class="no">${r.ord}</span><span class="q">${esc(LABEL[r.step] ?? r.step)}</span><span class="n"><b>${fmt(n)}</b> 기기 · ${pct}%</span></div>`;
+  }).join('') || '<div class="empty">데이터 없음</div>';
+  // 구분 값: 가져온 형식 · 음성 엔진 · 실패한 까닭
+  const sRows = surf.data ?? [];
+  const SURF = { pdf: 'PDF', txt: 'TXT', paste: '붙여넣기', sample: '예시 글', system: '기기 기본 음성', supertonic: '자연 음성', general: '일반 문의', reading: '읽기 신고',
+    unsupportedFormat: '지원하지 않는 형식', noText: '읽을 글 없음', unreadable: '파일을 읽지 못함', scannedPdf: '스캔 PDF', passwordProtected: '암호 걸린 PDF',
+    network: '네트워크', corrupted: '파일 손상', storage: '저장 공간', cancelled: '사용자가 취소' };
+  const surfHtml = (ev, title, num) => {
+    const rows = sRows.filter((r) => r.event === ev).slice(0, 12);
+    num ??= (r) => `<b>${fmt(r.cnt)}</b> · ${fmt(r.devices)} 기기`;
+    return `<div class="chart-card"><h3>${title}</h3>${rows.map((r) => `<div class="rank-row"><span class="q">${esc(SURF[r.surface] ?? r.surface)}</span><span class="n">${num(r)}</span></div>`).join('') || '<div class="empty">데이터 없음</div>'}</div>`;
+  };
+  const listenNum = (r) => `<b>${fmt(Math.round(Number(r.total) / 60))}</b> 분 · ${fmt(r.devices)} 기기`;
+  $('#gw-an').innerHTML =
+    statHtml([
+      { k: `활성 기기 · 최대/일`, v: fmt(maxDau), d: delta(Number(today.dau ?? 0), Number(yday.dau ?? 0), '오늘 vs 전일') },
+      { k: `새 기기 · ${days}일`, v: fmt(sum(cur, 'new_devices')), d: vsPrev('new_devices') },
+      { k: `문서 가져오기 · ${days}일`, v: fmt(sum(cur, 'imports')), d: vsPrev('imports') },
+      { k: `들은 시간(분) · ${days}일`, v: fmt(sum(cur, 'listen_minutes')), d: vsPrev('listen_minutes') },
+    ]) +
+    statHtml([
+      { k: `앱 열기 · ${days}일`, v: fmt(sum(cur, 'opens')), d: vsPrev('opens') },
+      { k: `재생 시작 · ${days}일`, v: fmt(sum(cur, 'plays')), d: vsPrev('plays') },
+      { k: `광고 숨기기 완료 · ${days}일`, v: fmt(sum(cur, 'rewards')), d: vsPrev('rewards') },
+      { k: `이벤트 · ${days}일`, v: fmt(sum(cur, 'events')), d: vsPrev('events') },
+    ]) +
+    `<div class="charts2">
+      ${chartCard('일별 활성 기기 (DAU)', cur, 'dau', '기기')}
+      ${chartCard('일별 새 기기', cur, 'new_devices', '기기')}
+    </div>
+    <div class="charts2" style="margin-top:12px">
+      ${chartCard('일별 들은 시간 (분)', cur, 'listen_minutes', '분')}
+      ${chartCard('일별 문서 가져오기', cur, 'imports', '건')}
+    </div>` +
+    `<div class="charts2" style="margin-top:12px">
+      <div class="chart-card"><h3>🪜 퍼널 (기기 수 · ${days}일)</h3>${funnelHtml}</div>
+      ${surfHtml('doc_import', '📄 가져온 글의 종류')}
+    </div>
+    <div class="charts2" style="margin-top:12px">
+      ${surfHtml('listen', '🎧 음성별 들은 시간', listenNum)}
+      ${surfHtml('play_start', '▶️ 음성별 재생 시작')}
+    </div>
+    <div class="charts2" style="margin-top:12px">
+      ${surfHtml('doc_import_failed', '⚠️ 가져오기 실패')}
+      ${surfHtml('model_download_failed', '⚠️ 자연 음성 받기 실패')}
+    </div>` +
+    topEvHtml(top.data) +
+    `<p class="fb-link">문의는 앱 문의함(<code>gwiro_feedback</code>) — 답변은 앱에 표시 · 이벤트는 설치 ID 기준(문서 제목·본문 없음) · 출시 빌드만 보냄</p>`;
 }
 
 async function loadJm() {
